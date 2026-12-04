@@ -25,6 +25,7 @@ private slots:
     void hdrIsUnneededOnNewGe();
     void forceHdrNeedsWayland();
     void reflexIsUnneededWithoutLayer();
+    void descriptorHeapFollowsVkd3d32();
     void missingVendorIsOneLine();
     void oldProtonIsOneOverridesLine();
     void linesFollowTheTabs();
@@ -204,11 +205,41 @@ void TstFeatureWarnings::reflexIsUnneededWithoutLayer()
     in.gate.driver = QVersionNumber(620, 70, 6);
     QCOMPARE(FeatureWarnings::collect(s, in), QStringList{QStringLiteral(
         "Reflex: not needed with NVIDIA driver ≥ 615 and DXVK-NVAPI ≥ 0.9.3 "
-        "(GE-Proton ≥ 11-12) — Reflex works without the Vulkan layer there "
-        "(detected 620.70.6)")});
+        "(GE-Proton ≥ 11-12, Proton ≥ 11.0-3) — Reflex works without the Vulkan "
+        "layer there (detected 620.70.6)")});
 
     in.gate.driver = QVersionNumber(610, 57, 4);
     QVERIFY(FeatureWarnings::collect(s, in).isEmpty());
+}
+
+void TstFeatureWarnings::descriptorHeapFollowsVkd3d32()
+{
+    FeatureWarnings::Input in;
+    in.gate.protonKnown = true;
+    in.gate.driver = QVersionNumber(620, 70, 6);
+
+    // Forcing the heap on where it is already the default.
+    DLSSSettings on;
+    on.enableVkd3dDescriptorHeap = true;
+    in.gate.fork = Fork::GE;
+    in.gate.proton = QVersionNumber(11, 13);
+    QCOMPARE(FeatureWarnings::collect(on, in), QStringList{QStringLiteral(
+        "VKD3D Descriptor Heap: not needed on GE-Proton ≥ 11-13 — vkd3d-proton uses "
+        "the descriptor heap by default there and no longer reads this flag")});
+
+    // The opt-out where no vkd3d-proton reads it yet.
+    DLSSSettings off;
+    off.disableVkd3dDescriptorHeap = true;
+    QVERIFY(FeatureWarnings::collect(off, in).isEmpty());
+    in.gate.fork = Fork::CachyOS;
+    in.gate.proton = QVersionNumber(11, 0, 20261015);
+    QCOMPARE(FeatureWarnings::collect(off, in), QStringList{QStringLiteral(
+        "VKD3D Descriptor Heap off: only vkd3d-proton 3.2 reads no_descriptor_heap — "
+        "currently GE-Proton ≥ 11-13; elsewhere the heap is off by default anyway")});
+
+    // Both set: only the opt-out is written, so only the opt-out is judged.
+    off.enableVkd3dDescriptorHeap = true;
+    QCOMPARE(FeatureWarnings::collect(off, in).size(), 1);
 }
 
 void TstFeatureWarnings::missingVendorIsOneLine()

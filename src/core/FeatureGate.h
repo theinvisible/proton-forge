@@ -123,6 +123,7 @@ enum class Feature {
     D7vk,
     DisableAutoHdr,
     Vkd3dDescriptorHeap,
+    Vkd3dNoDescriptorHeap,
     FrameGen,
     NtsyncOptIn,
     NtsyncDisable,

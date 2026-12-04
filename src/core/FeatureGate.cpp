@@ -138,13 +138,15 @@ const Requirement& requirementFor(Feature feature)
         r.minProton = QVersionNumber(9);
         r.note = QStringLiteral("Proton ≥ 9 (DXVK-NVAPI Reflex layer)");
         // DXVK-NVAPI 0.9.3 drives Reflex through VK_NV_low_latency rev. 2,
-        // which drivers have from R615: no layer, no switch. Only GE ships
-        // 0.9.3 so far (11-12); add the other forks once they do.
+        // which drivers have from R615: no layer, no switch. GE ships 0.9.3
+        // from 11-12; Valve's 11.0-3 ships v0.9.2-94-g0f26995, which already
+        // has that implementation. Add CachyOS once a release ships it.
         r.unneededFromDriver = QVersionNumber(615);
         r.unneededFromFork[Fork::GE] = QVersionNumber(11, 12);
+        r.unneededFromFork[Fork::Valve] = QVersionNumber(11, 0, 3);
         r.unneededNote = QStringLiteral("not needed with NVIDIA driver ≥ 615 and DXVK-NVAPI "
-                                        "≥ 0.9.3 (GE-Proton ≥ 11-12) — Reflex works without "
-                                        "the Vulkan layer there");
+                                        "≥ 0.9.3 (GE-Proton ≥ 11-12, Proton ≥ 11.0-3) — "
+                                        "Reflex works without the Vulkan layer there");
         return r;
     }();
     static const Requirement vkd3dLowLatency = [] {
@@ -160,6 +162,11 @@ const Requirement& requirementFor(Feature feature)
         r.minGE = QVersionNumber(11, 1);
         r.note = QStringLiteral("Proton-CachyOS ≥ 11.0 or GE-Proton ≥ 11-1 (d7vk)");
         r.forkNote = QStringLiteral("d7vk is only bundled with Proton-CachyOS and GE-Proton");
+        // GE 11-14 made D7VK the default for 32-bit D3D7/6/5/3 and stopped
+        // reading PROTON_USE_D7VK; PROTON_NO_D7VK is the opt-out there.
+        r.unneededFromFork[Fork::GE] = QVersionNumber(11, 14);
+        r.unneededNote = QStringLiteral("not needed on GE-Proton ≥ 11-14 — D7VK is the default "
+                                        "there (PROTON_NO_D7VK turns it off)");
         return r;
     }();
     // GE detects HDR by itself from 11-9 and honours DXVK_NO_HDR there too.
@@ -189,6 +196,21 @@ const Requirement& requirementFor(Feature feature)
                                 "Proton ≥ 11 with vkd3d-proton master");
         r.forkNote = QStringLiteral("not in Valve's Proton 11.0 — use Proton Experimental, "
                                     "Proton-CachyOS or GE-Proton");
+        // vkd3d-proton de580e7 (2026-11-04, released in 3.2) made the heap the
+        // default and replaced the descriptor_heap flag with no_descriptor_heap.
+        // GE ships it from 11-13 (vkd3d cae8353e). Add the others once they do.
+        r.unneededFromFork[Fork::GE] = QVersionNumber(11, 13);
+        r.unneededNote = QStringLiteral("not needed on GE-Proton ≥ 11-13 — vkd3d-proton uses the "
+                                        "descriptor heap by default there and no longer reads "
+                                        "this flag");
+        return r;
+    }();
+    static const Requirement vkd3dNoDescriptorHeap = [] {
+        Requirement r;
+        r.minGE = QVersionNumber(11, 13);
+        r.note = QStringLiteral("no_descriptor_heap needs vkd3d-proton 3.2 (GE-Proton ≥ 11-13)");
+        r.forkNote = QStringLiteral("only vkd3d-proton 3.2 reads no_descriptor_heap — currently "
+                                    "GE-Proton ≥ 11-13; elsewhere the heap is off by default anyway");
         return r;
     }();
     static const Requirement ntsyncOptIn = [] {
@@ -262,11 +284,14 @@ const Requirement& requirementFor(Feature feature)
         return r;
     }();
     // Read by the NVIDIA driver's own _nvngx.dll, not by Proton — so any
-    // Proton will do, but only on NVIDIA.
+    // Proton will do, but only on NVIDIA, and only with a driver that ships
+    // nvngx_update.exe: R620 (GE-Proton README; Proton Experimental copies it
+    // into the prefix, ValveSoftware/Proton#10340).
     static const Requirement ngxUpdater = [] {
         Requirement r;
         r.vendor = GpuVendor::NVIDIA;
-        r.note = QStringLiteral("the NGX updater is part of the NVIDIA driver");
+        r.minDriver = QVersionNumber(620);
+        r.note = QStringLiteral("the NGX updater needs NVIDIA driver ≥ 620 (nvngx_update.exe)");
         return r;
     }();
     // Wine's Wayland driver behind a switch: GE from 10-1 (none in 9-27),
@@ -343,6 +368,7 @@ const Requirement& requirementFor(Feature feature)
         case Feature::D7vk:              return d7vk;
         case Feature::DisableAutoHdr:    return disableAutoHdr;
         case Feature::Vkd3dDescriptorHeap: return vkd3dDescriptorHeap;
+        case Feature::Vkd3dNoDescriptorHeap: return vkd3dNoDescriptorHeap;
         case Feature::FrameGen:          return frameGen;
         case Feature::NtsyncOptIn:       return ntsyncOptIn;
         case Feature::NtsyncDisable:     return ntsyncDisable;

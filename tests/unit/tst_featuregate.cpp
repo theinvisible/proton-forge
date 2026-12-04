@@ -56,7 +56,8 @@ void TstFeatureGate::everyFeatureHasARequirement()
         Feature::NoSteamInput, Feature::PreferSdl, Feature::DlssOverrides,
         Feature::SuperResolution, Feature::DlssIndicator, Feature::NgxUpdater,
         Feature::ProtonWayland, Feature::ProtonHdr, Feature::HdrWsiLayer,
-        Feature::DlssScalingRatio,
+        Feature::DlssScalingRatio, Feature::ForceHdr, Feature::StreamlineUpgrade,
+        Feature::Vkd3dNoDescriptorHeap,
     };
     for (Feature f : all) {
         const Requirement& req = requirementFor(f);
@@ -651,6 +652,41 @@ void TstFeatureGate::realFeatures_data()
     row("reflex on 620 + CachyOS", Feature::Reflex,
         QVersionNumber(620, 70, 6), QVersionNumber(11, 0, 20261015), Fork::CachyOS,
         Status::Supported);
+    // Valve's 11.0-3 ships a DXVK-NVAPI build that already has it.
+    row("reflex on 620 + Valve 11.0-3", Feature::Reflex,
+        QVersionNumber(620, 70, 6), QVersionNumber(11, 0, 3), Fork::Valve, Status::Unneeded);
+    row("reflex on 620 + Valve 11.0-2", Feature::Reflex,
+        QVersionNumber(620, 70, 6), valve11_2, Fork::Valve, Status::Supported);
+
+    // vkd3d-proton 3.2 made the descriptor heap the default (GE 11-13).
+    row("descriptor heap on GE 11-12", Feature::Vkd3dDescriptorHeap,
+        QVersionNumber(620), QVersionNumber(11, 12), Fork::GE, Status::Supported);
+    row("descriptor heap on GE 11-13", Feature::Vkd3dDescriptorHeap,
+        QVersionNumber(620), QVersionNumber(11, 13), Fork::GE, Status::Unneeded);
+    row("descriptor heap on old driver + GE 11-13", Feature::Vkd3dDescriptorHeap,
+        QVersionNumber(590), QVersionNumber(11, 13), Fork::GE, Status::BelowMinDriver);
+    row("no descriptor heap on GE 11-12", Feature::Vkd3dNoDescriptorHeap,
+        {}, QVersionNumber(11, 12), Fork::GE, Status::BelowMinProton);
+    row("no descriptor heap on GE 11-13", Feature::Vkd3dNoDescriptorHeap,
+        {}, QVersionNumber(11, 13), Fork::GE, Status::Supported);
+    row("no descriptor heap is not in CachyOS yet", Feature::Vkd3dNoDescriptorHeap,
+        {}, QVersionNumber(11, 0, 20261015), Fork::CachyOS, Status::WrongFork);
+    row("no descriptor heap is not in Valve Proton", Feature::Vkd3dNoDescriptorHeap,
+        {}, QVersionNumber(11, 0, 3), Fork::Valve, Status::WrongFork);
+
+    // D7VK is GE's default from 11-14; CachyOS still needs the switch.
+    row("d7vk on GE 11-13", Feature::D7vk,
+        {}, QVersionNumber(11, 13), Fork::GE, Status::Supported);
+    row("d7vk on GE 11-14", Feature::D7vk,
+        {}, QVersionNumber(11, 14), Fork::GE, Status::Unneeded);
+    row("d7vk on new CachyOS", Feature::D7vk,
+        {}, QVersionNumber(11, 0, 20261015), Fork::CachyOS, Status::Supported);
+
+    // The NGX updater needs the driver's nvngx_update.exe, from R620.
+    row("ngx updater on 615", Feature::NgxUpdater,
+        QVersionNumber(615, 78, 8), {}, Fork::Unknown, Status::BelowMinDriver);
+    row("ngx updater on 620", Feature::NgxUpdater,
+        QVersionNumber(620, 70, 6), {}, Fork::Unknown, Status::Supported);
 
     // DXVK_NO_HDR: CachyOS's auto-HDR, and GE's from 11-9.
     row("disable auto-hdr on GE 11-8", Feature::DisableAutoHdr,

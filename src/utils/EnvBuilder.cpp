@@ -168,12 +168,16 @@ CustomParts splitCustom(const QString& custom)
     return parts;
 }
 
-// Joins the VKD3D_CONFIG flags ProtonForge manages (descriptor_heap) with any
-// foreign flags round-tripped through vkd3dConfigExtra, so both survive.
+// Joins the VKD3D_CONFIG flags ProtonForge manages (descriptor_heap before
+// vkd3d-proton 3.2, no_descriptor_heap from it) with any foreign flags
+// round-tripped through vkd3dConfigExtra, so both survive. The opt-out wins if
+// a hand-edited profile ever has both.
 QString vkd3dConfigValue(const DLSSSettings& s)
 {
     QStringList flags;
-    if (s.enableVkd3dDescriptorHeap) {
+    if (s.disableVkd3dDescriptorHeap) {
+        flags << "no_descriptor_heap";
+    } else if (s.enableVkd3dDescriptorHeap) {
         flags << "descriptor_heap";
     }
     if (!s.vkd3dConfigExtra.isEmpty()) {
@@ -457,6 +461,8 @@ bool applyKnownEnvVar(DLSSSettings& s, const QString& key, const QString& value)
             const QString f = flag.trimmed();
             if (f.compare("descriptor_heap", Qt::CaseInsensitive) == 0) {
                 s.enableVkd3dDescriptorHeap = true;
+            } else if (f.compare("no_descriptor_heap", Qt::CaseInsensitive) == 0) {
+                s.disableVkd3dDescriptorHeap = true;
             } else if (!f.isEmpty()) {
                 rest << f;
             }
@@ -671,7 +677,8 @@ EnvBuilder::ParsedLaunchOptions EnvBuilder::parseLaunchOptions(const QString& ra
     }
     s.enableNVAPI = true;   // on unless the string turns it off
     s.enablePrimeRenderOffload = false;
-    s.enableVkd3dDescriptorHeap = false; s.vkd3dConfigExtra.clear();
+    s.enableVkd3dDescriptorHeap = false; s.disableVkd3dDescriptorHeap = false;
+    s.vkd3dConfigExtra.clear();
     s.dlssUpgrade = false; s.dlssVersion.clear();
     s.srOverride = false; s.srMode.clear(); s.srPreset.clear(); s.srScalingRatio = 0;
     s.rrOverride = false; s.rrMode.clear(); s.rrPreset.clear(); s.rrScalingRatio = 0;

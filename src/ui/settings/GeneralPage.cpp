@@ -1,6 +1,10 @@
 #include "ui/settings/GeneralPage.h"
 
 #include <QGroupBox>
+#include <QHBoxLayout>
+#include <QLabel>
+
+#include <algorithm>
 
 GeneralPage::GeneralPage(QWidget* parent)
     : SettingsPage(parent)
@@ -23,6 +27,10 @@ GeneralPage::GeneralPage(QWidget* parent)
              "Allow NVIDIA NGX to automatically update DLSS DLLs.\n\n"
              "When enabled, NGX can download newer DLSS versions from NVIDIA servers. "
              "This may improve quality and performance in some games.\n\n"
+             "GE-Proton 11-13 and newer also turn on the Super Resolution, Ray "
+             "Reconstruction and Frame Generation overrides with it — unless the DLSS "
+             "overrides here are set, then only those apply.\n\n"
+             "Requires: NVIDIA driver 620 or newer (nvngx_update.exe).\n\n"
              "Note: Requires internet connection and may increase loading times.",
              "PROTON_ENABLE_NGX_UPDATER");
 
@@ -46,8 +54,8 @@ GeneralPage::GeneralPage(QWidget* parent)
              "and Smooth Motion. Needed for Reflex in native Vulkan titles "
              "(e.g. Portal RTX, Path of Exile).\n\n"
              "The layer has to be installed separately. With NVIDIA driver 615 or newer "
-             "and DXVK-NVAPI 0.9.3 (GE-Proton 11-12 and newer) Reflex works without it "
-             "and this switch is not needed.\n\n"
+             "and DXVK-NVAPI 0.9.3 (GE-Proton 11-12 and newer, Proton 11.0-3 and newer) "
+             "Reflex works without it and this switch is not needed.\n\n"
              "Sets DXVK_NVAPI_VKREFLEX=1.",
              "DXVK_NVAPI_VKREFLEX");
 
@@ -61,15 +69,32 @@ GeneralPage::GeneralPage(QWidget* parent)
              "Sets PROTON_VKD3D_LOWLATENCY=1.",
              "PROTON_VKD3D_LOWLATENCY");
 
-    bindFlag(layout, &DLSSSettings::enableVkd3dDescriptorHeap,
-             "VKD3D Descriptor Heap (experimental)",
-             "Enable vkd3d-proton's new VK_EXT_descriptor_heap path for DirectX 12 "
-             "games.\n\n"
-             "Can improve performance and frame pacing, but is experimental and "
-             "known to crash some games — test per game.\n\n"
-             "Requires: NVIDIA driver 595.44.02 or newer.\n\n"
-             "Sets VKD3D_CONFIG=descriptor_heap.",
-             "VKD3D_CONFIG");
+    // A row widget, so the label greys out with the combo on a native game.
+    QWidget* heapRow = new QWidget(this);
+    QHBoxLayout* heapLayout = new QHBoxLayout(heapRow);
+    heapLayout->setContentsMargins(0, 0, 0, 0);
+    heapLayout->addWidget(new QLabel("VKD3D Descriptor Heap:", heapRow));
+    m_descriptorHeap = new QComboBox(heapRow);
+    m_descriptorHeap->addItem("vkd3d-proton default", QStringLiteral("default"));
+    m_descriptorHeap->addItem("Force on (descriptor_heap, before vkd3d-proton 3.2)",
+                              QStringLiteral("on"));
+    m_descriptorHeap->addItem("Off (no_descriptor_heap, vkd3d-proton 3.2+)",
+                              QStringLiteral("off"));
+    m_descriptorHeap->setToolTip(
+        "vkd3d-proton's VK_EXT_descriptor_heap path for DirectX 12 games.\n\n"
+        "It can improve performance and frame pacing, but crashes some games — "
+        "test per game.\n\n"
+        "• Before vkd3d-proton 3.2 it is opt-in: 'Force on' sets "
+        "VKD3D_CONFIG=descriptor_heap (Proton-CachyOS, GE-Proton up to 11-12, "
+        "Proton Experimental).\n"
+        "• From vkd3d-proton 3.2 (GE-Proton 11-13 and newer) it is on by default: "
+        "'Off' sets VKD3D_CONFIG=no_descriptor_heap for a game that crashes with it.\n\n"
+        "Requires: NVIDIA driver 595.44.02 or newer.");
+    heapLayout->addWidget(m_descriptorHeap, 1);
+    layout->addWidget(heapRow);
+    gate(heapRow, "VKD3D_CONFIG");
+    connect(m_descriptorHeap, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &SettingsPage::changed);
 
     bindFlag(layout, &DLSSSettings::enableD3D12ShaderExtensions,
              "D3D12 NVIDIA Shader Extensions (experimental)",
@@ -92,4 +117,22 @@ GeneralPage::GeneralPage(QWidget* parent)
              "PROTON_DLSS_INDICATOR");
 
     pageLayout()->addWidget(group);
+}
+
+void GeneralPage::load(const DLSSSettings& settings)
+{
+    SettingsPage::load(settings);
+    // The opt-out wins if a profile ever has both, as in the launch string.
+    const QString heap = settings.disableVkd3dDescriptorHeap ? QStringLiteral("off")
+                       : settings.enableVkd3dDescriptorHeap  ? QStringLiteral("on")
+                                                             : QStringLiteral("default");
+    m_descriptorHeap->setCurrentIndex(std::max(0, m_descriptorHeap->findData(heap)));
+}
+
+void GeneralPage::store(DLSSSettings& settings) const
+{
+    SettingsPage::store(settings);
+    const QString heap = m_descriptorHeap->currentData().toString();
+    settings.enableVkd3dDescriptorHeap = (heap == QLatin1String("on"));
+    settings.disableVkd3dDescriptorHeap = (heap == QLatin1String("off"));
 }

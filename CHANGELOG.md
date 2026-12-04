@@ -6,6 +6,25 @@ section here (see `RELEASE.md`). Unreleased work goes under `[Unreleased]`.
 
 ## [Unreleased]
 
+### Added
+
+- **VKD3D Descriptor Heap** is a choice of three: vkd3d-proton's default,
+  *Force on* (`VKD3D_CONFIG=descriptor_heap`) or *Off*
+  (`VKD3D_CONFIG=no_descriptor_heap`). vkd3d-proton 3.2 — in GE-Proton from
+  11-13 — uses the descriptor heap by default and no longer reads the old flag;
+  *Off* is the way back for a game that crashes with it.
+
+### Changed
+
+- Notes that an option is **not needed** any more:
+  - **Descriptor heap forced on**, on GE-Proton 11-13 and newer.
+  - **D7VK**, on GE-Proton 11-14 and newer, where it is the default for 32-bit
+    D3D7/6/5/3 games. Proton-CachyOS still needs it.
+  - **Reflex**, now also on Valve's Proton 11.0-3 and newer (with NVIDIA driver
+    615 or newer), whose DXVK-NVAPI drives Reflex without the Vulkan layer.
+- **NGX Updater** warns below NVIDIA driver 620, the first to ship the updater
+  (`nvngx_update.exe`).
+
 ## [1.3.1] - 2026-11-18
 
 ### Added

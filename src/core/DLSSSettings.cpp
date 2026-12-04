@@ -26,6 +26,7 @@ const std::vector<Field>& fields()
         {"enableVkd3dLowLatency",       &S::enableVkd3dLowLatency},
         {"enablePrimeRenderOffload",    &S::enablePrimeRenderOffload},
         {"enableVkd3dDescriptorHeap",   &S::enableVkd3dDescriptorHeap},
+        {"disableVkd3dDescriptorHeap",  &S::disableVkd3dDescriptorHeap},
         {"enableD3D12ShaderExtensions", &S::enableD3D12ShaderExtensions},
         {"vkd3dConfigExtra",            &S::vkd3dConfigExtra, true},
 

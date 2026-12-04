@@ -59,7 +59,9 @@ ProtonPage::ProtonPage(QWidget* parent)
              "Use D7VK (PROTON_USE_D7VK)",
              "Translate Direct3D 7 to Vulkan via d7vk.\n\n"
              "Improves compatibility and performance for very old D3D7-era games.\n\n"
-             "Requires: GE-Proton 11-1+ or Proton-CachyOS 11.0+.\n\n"
+             "Requires: GE-Proton 11-1+ or Proton-CachyOS 11.0+. Not needed on "
+             "GE-Proton 11-14 and newer, where D7VK is the default for 32-bit "
+             "D3D7/6/5/3 games.\n\n"
              "Sets PROTON_USE_D7VK=1 (GE-Proton) and PROTON_D7VK_DDRAW=1 (Proton-CachyOS).",
              "PROTON_USE_D7VK");
 

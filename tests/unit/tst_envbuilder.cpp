@@ -52,6 +52,7 @@ private slots:
     void legacyFrameRateMigrates();
     void dxvkConfigKeepsForeignEntries();
     void customConfigIsMergedNotShadowed();
+    void descriptorHeapOptOut();
     void dlssVersionRoundTrips();
     void priorityHighIsKeptAsCustom();
     void hdrImportsFromDxvkHdr();
@@ -297,6 +298,12 @@ void TstEnvBuilder::roundTrips_data()
     vkd3d.enableVkd3dDescriptorHeap = true;
     vkd3d.vkd3dConfigExtra = "dxr";
     QTest::newRow("vkd3d config") << vkd3d;
+
+    // vkd3d-proton 3.2's opt-out, next to a foreign flag.
+    DLSSSettings noHeap;
+    noHeap.disableVkd3dDescriptorHeap = true;
+    noHeap.vkd3dConfigExtra = "dxr";
+    QTest::newRow("vkd3d no descriptor heap") << noHeap;
 
     DLSSSettings custom;
     custom.customLaunchParams = "MY_OWN_VAR=7 %command% -windowed -novid";
@@ -894,6 +901,26 @@ void TstEnvBuilder::customConfigIsMergedNotShadowed()
 
     // And the merged string is stable.
     QCOMPARE(EnvBuilder::buildLaunchOptions(reparse(built, DLSSSettings())), built);
+}
+
+void TstEnvBuilder::descriptorHeapOptOut()
+{
+    DLSSSettings s;
+    s.disableVkd3dDescriptorHeap = true;
+    QCOMPARE(EnvBuilder::buildLaunchOptions(s),
+             QStringLiteral("VKD3D_CONFIG=no_descriptor_heap %command%"));
+
+    // A hand-edited profile with both: the opt-out wins, the flag is not written.
+    s.enableVkd3dDescriptorHeap = true;
+    QCOMPARE(EnvBuilder::buildLaunchOptions(s),
+             QStringLiteral("VKD3D_CONFIG=no_descriptor_heap %command%"));
+
+    // Imported, it is ours rather than a foreign flag.
+    const DLSSSettings parsed = reparse("VKD3D_CONFIG=dxr,no_descriptor_heap %command%",
+                                        DLSSSettings());
+    QVERIFY(parsed.disableVkd3dDescriptorHeap);
+    QVERIFY(!parsed.enableVkd3dDescriptorHeap);
+    QCOMPARE(parsed.vkd3dConfigExtra, QStringLiteral("dxr"));
 }
 
 void TstEnvBuilder::dlssVersionRoundTrips()
