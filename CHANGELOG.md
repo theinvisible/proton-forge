@@ -6,6 +6,8 @@ section here (see `RELEASE.md`). Unreleased work goes under `[Unreleased]`.
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-04
+
 ### Added
 
 - **VKD3D Descriptor Heap** is a choice of three: vkd3d-proton's default,
@@ -24,6 +26,9 @@ section here (see `RELEASE.md`). Unreleased work goes under `[Unreleased]`.
     615 or newer), whose DXVK-NVAPI drives Reflex without the Vulkan layer.
 - **NGX Updater** warns below NVIDIA driver 620, the first to ship the updater
   (`nvngx_update.exe`).
+- The **Flatpak bundle** on the releases page carries its version in the name,
+  like the AppImage: `ProtonForge-X.Y.Z-x86_64.flatpak` instead of
+  `protonforge.flatpak`.
 
 ## [1.3.1] - 2026-11-18
 

@@ -146,7 +146,7 @@ ProtonForge has three GitHub Actions workflows:
 ### 3. Build Flatpak (`flatpak-release.yml`)
 - **Triggers:** Version tags (v*.*.*)
 - **Purpose:** The distribution-independent bundle
-- **Outputs:** `protonforge.flatpak`, attached to the same release
+- **Outputs:** `ProtonForge-X.Y.Z-x86_64.flatpak`, attached to the same release
 
 ## 🏷️ Version Numbering
 

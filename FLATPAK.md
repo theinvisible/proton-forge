@@ -134,24 +134,26 @@ To automate Flatpak builds in CI/CD, add the following to your GitHub Actions wo
 
     # Build and bundle
     flatpak-builder --repo=flatpak-repo --force-clean flatpak-build org.protonforge.ProtonForge.yml
-    flatpak build-bundle flatpak-repo protonforge.flatpak org.protonforge.ProtonForge
+    flatpak build-bundle flatpak-repo "ProtonForge-${VERSION}-x86_64.flatpak" org.protonforge.ProtonForge
 
 - name: Upload Flatpak Bundle
   uses: softprops/action-gh-release@v1
   with:
-    files: protonforge.flatpak
+    files: ProtonForge-*-x86_64.flatpak
 ```
 
 ## Installing from Bundle
 
-Users can install the `.flatpak` bundle file directly:
+Users can install the `.flatpak` bundle file directly. Its name carries the
+version (`ProtonForge-X.Y.Z-x86_64.flatpak`; releases before 1.3.2 called it
+`protonforge.flatpak`):
 
 ```bash
 # Download from GitHub releases
-wget https://github.com/theinvisible/proton-forge/releases/download/v1.0.11/protonforge.flatpak
+wget https://github.com/theinvisible/proton-forge/releases/download/v1.3.2/ProtonForge-1.3.2-x86_64.flatpak
 
 # Install
-flatpak install protonforge.flatpak
+flatpak install ProtonForge-1.3.2-x86_64.flatpak
 
 # Run
 flatpak run org.protonforge.ProtonForge

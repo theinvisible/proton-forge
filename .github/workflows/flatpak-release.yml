@@ -37,6 +37,8 @@ jobs:
             exit 1
           fi
           echo "VERSION=${VERSION}" >> $GITHUB_OUTPUT
+          # Named like the AppImage, so a downloaded bundle says which release it is.
+          echo "BUNDLE=ProtonForge-${VERSION}-x86_64.flatpak" >> $GITHUB_OUTPUT
           echo "Building version: ${VERSION}"
 
       - name: Install Flatpak and dependencies
@@ -74,19 +76,19 @@ jobs:
       - name: Build Flatpak
         run: |
           flatpak-builder --user --disable-rofiles-fuse --repo=repo --force-clean flatpak_app org.protonforge.ProtonForge.yml
-          flatpak build-bundle repo protonforge.flatpak org.protonforge.ProtonForge
+          flatpak build-bundle repo "${{ steps.get_version.outputs.BUNDLE }}" org.protonforge.ProtonForge
 
       - name: Upload Flatpak bundle as artifact
         uses: actions/upload-artifact@v4
         with:
           name: protonforge-flatpak
-          path: protonforge.flatpak
+          path: ${{ steps.get_version.outputs.BUNDLE }}
           retention-days: 30
 
       - name: Upload to release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v1
         with:
-          files: protonforge.flatpak
+          files: ${{ steps.get_version.outputs.BUNDLE }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

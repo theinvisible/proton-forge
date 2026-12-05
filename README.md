@@ -67,7 +67,7 @@ All packages are on the [releases page](https://github.com/theinvisible/proton-f
 **Flatpak** (any distribution):
 
 ```bash
-flatpak install protonforge.flatpak
+flatpak install ProtonForge-*-x86_64.flatpak
 flatpak run org.protonforge.ProtonForge
 ```
 

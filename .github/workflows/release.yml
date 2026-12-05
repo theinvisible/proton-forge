@@ -269,8 +269,8 @@ jobs:
 
           **Flatpak (Recommended - Universal Linux):**
           \`\`\`bash
-          wget https://github.com/theinvisible/proton-forge/releases/download/v${VERSION}/protonforge.flatpak
-          flatpak install protonforge.flatpak
+          wget https://github.com/theinvisible/proton-forge/releases/download/v${VERSION}/ProtonForge-${VERSION}-x86_64.flatpak
+          flatpak install ProtonForge-${VERSION}-x86_64.flatpak
           flatpak run org.protonforge.ProtonForge
           \`\`\`
 
