@@ -60,6 +60,17 @@ QString presetLabel(PresetKind kind, const QString& value)
     return value;
 }
 
+// Ends the three override tooltips: buildDRSSettings() adds SL_DLSS_OVERRIDE
+// to any of them.
+QString streamlineNote()
+{
+    return QStringLiteral(
+        "\n\nAlso sets SL_DLSS_OVERRIDE=on, so the override reaches games that use "
+        "DLSS through Streamline — most recent ones. Read by GE-Proton 11-7, "
+        "Proton-CachyOS 11.0-20261005, Proton 11.0-3 and newer; older versions "
+        "ignore it and apply the rest.");
+}
+
 // Marks an item selectData() added for a value the list does not offer.
 constexpr int SavedValueRole = Qt::UserRole + 1;
 
@@ -116,7 +127,8 @@ QGroupBox* DlssPage::createSuperResolutionGroup()
         "Override DLSS Super Resolution settings chosen by the game.\n\n"
         "DLSS SR upscales rendered frames from a lower resolution to improve performance. "
         "Enable this to force specific quality/performance settings instead of using the game's defaults.\n\n"
-        "Use this if the game doesn't expose DLSS options or you want more control.");
+        "Use this if the game doesn't expose DLSS options or you want more control." +
+        streamlineNote());
     layout->addWidget(m_srOverride);
 
     QFormLayout* formLayout = new QFormLayout();
@@ -248,7 +260,8 @@ QGroupBox* DlssPage::createRayReconstructionGroup()
         "DLSS RR uses AI to reconstruct high-quality ray-traced images from fewer rays, "
         "dramatically improving ray tracing performance without sacrificing quality.\n\n"
         "Only applicable in games with ray tracing support. "
-        "Enable this to control RR quality independently from Super Resolution.");
+        "Enable this to control RR quality independently from Super Resolution." +
+        streamlineNote());
     layout->addWidget(m_rrOverride);
 
     QFormLayout* formLayout = new QFormLayout();
@@ -322,7 +335,8 @@ QGroupBox* DlssPage::createFrameGenerationGroup()
         "Requirements:\n"
         "• RTX 40-series GPU or newer\n"
         "• Game with DLSS 3+ support\n\n"
-        "Note: Adds slight input latency. Use NVIDIA Reflex to minimize.");
+        "Note: Adds slight input latency. Use NVIDIA Reflex to minimize." +
+        streamlineNote());
     layout->addWidget(m_fgOverride);
 
     QFormLayout* formLayout = new QFormLayout();

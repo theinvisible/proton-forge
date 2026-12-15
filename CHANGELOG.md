@@ -6,6 +6,28 @@ section here (see `RELEASE.md`). Unreleased work goes under `[Unreleased]`.
 
 ## [Unreleased]
 
+### Changed
+
+- **DLSS overrides reach Streamline games.** Every Super Resolution, Ray
+  Reconstruction or Frame Generation override now also writes
+  `SL_DLSS_OVERRIDE=on`, which NVIDIA's R620 guide documents as extending the
+  driver overrides to games that use DLSS through Streamline — most recent
+  ones. Read by GE-Proton 11-7, Proton-CachyOS 11.0-20261005, Proton 11.0-3
+  and newer; older versions ignore it. **The launch options of every game with
+  a DLSS override change** — apply them to Steam again if you launch from
+  Steam.
+- **VKD3D Descriptor Heap.** GE-Proton 11-19 turns the descriptor heap off
+  again on NVIDIA's driver (black scene with only the HUD in some DX12 games,
+  vkd3d-proton#2872). *Force on* now also sets
+  `PROTON_VKD3D_DESCRIPTOR_HEAP=1`, which keeps it on there, and is no longer
+  called "not needed" on GE-Proton. It is on Proton-CachyOS 11.0-20261203 and
+  newer, which ships vkd3d-proton 3.2. *Off* works on that Proton-CachyOS too,
+  and is reported as not needed on GE-Proton 11-19 and newer with NVIDIA's
+  driver.
+- **Reflex** is reported as not needed on Proton-CachyOS 11.0-20261005 and
+  newer as well (NVIDIA driver 615 or newer), whose DXVK-NVAPI drives Reflex
+  without the Vulkan layer.
+
 ## [1.3.2] - 2026-12-04
 
 ### Added

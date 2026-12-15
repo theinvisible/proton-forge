@@ -27,9 +27,9 @@ GeneralPage::GeneralPage(QWidget* parent)
              "Allow NVIDIA NGX to automatically update DLSS DLLs.\n\n"
              "When enabled, NGX can download newer DLSS versions from NVIDIA servers. "
              "This may improve quality and performance in some games.\n\n"
-             "GE-Proton 11-13 and newer also turn on the Super Resolution, Ray "
-             "Reconstruction and Frame Generation overrides with it — unless the DLSS "
-             "overrides here are set, then only those apply.\n\n"
+             "GE-Proton 11-13 and Proton-CachyOS 11.0-20261203 and newer also turn on "
+             "the Super Resolution, Ray Reconstruction and Frame Generation overrides "
+             "with it — unless the DLSS overrides here are set, then only those apply.\n\n"
              "Requires: NVIDIA driver 620 or newer (nvngx_update.exe).\n\n"
              "Note: Requires internet connection and may increase loading times.",
              "PROTON_ENABLE_NGX_UPDATER");
@@ -54,7 +54,8 @@ GeneralPage::GeneralPage(QWidget* parent)
              "and Smooth Motion. Needed for Reflex in native Vulkan titles "
              "(e.g. Portal RTX, Path of Exile).\n\n"
              "The layer has to be installed separately. With NVIDIA driver 615 or newer "
-             "and DXVK-NVAPI 0.9.3 (GE-Proton 11-12 and newer, Proton 11.0-3 and newer) "
+             "and DXVK-NVAPI 0.9.3 (GE-Proton 11-12, Proton 11.0-3, Proton-CachyOS "
+             "11.0-20261005 and newer) "
              "Reflex works without it and this switch is not needed.\n\n"
              "Sets DXVK_NVAPI_VKREFLEX=1.",
              "DXVK_NVAPI_VKREFLEX");
@@ -76,7 +77,7 @@ GeneralPage::GeneralPage(QWidget* parent)
     heapLayout->addWidget(new QLabel("VKD3D Descriptor Heap:", heapRow));
     m_descriptorHeap = new QComboBox(heapRow);
     m_descriptorHeap->addItem("vkd3d-proton default", QStringLiteral("default"));
-    m_descriptorHeap->addItem("Force on (descriptor_heap, before vkd3d-proton 3.2)",
+    m_descriptorHeap->addItem("Force on (descriptor_heap / PROTON_VKD3D_DESCRIPTOR_HEAP)",
                               QStringLiteral("on"));
     m_descriptorHeap->addItem("Off (no_descriptor_heap, vkd3d-proton 3.2+)",
                               QStringLiteral("off"));
@@ -85,10 +86,14 @@ GeneralPage::GeneralPage(QWidget* parent)
         "It can improve performance and frame pacing, but crashes some games — "
         "test per game.\n\n"
         "• Before vkd3d-proton 3.2 it is opt-in: 'Force on' sets "
-        "VKD3D_CONFIG=descriptor_heap (Proton-CachyOS, GE-Proton up to 11-12, "
-        "Proton Experimental).\n"
-        "• From vkd3d-proton 3.2 (GE-Proton 11-13 and newer) it is on by default: "
-        "'Off' sets VKD3D_CONFIG=no_descriptor_heap for a game that crashes with it.\n\n"
+        "VKD3D_CONFIG=descriptor_heap (Proton-CachyOS before 11.0-20261203, "
+        "GE-Proton up to 11-12).\n"
+        "• From vkd3d-proton 3.2 (GE-Proton 11-13, Proton-CachyOS 11.0-20261203 and "
+        "newer, Proton Experimental) it is on by default: 'Off' sets "
+        "VKD3D_CONFIG=no_descriptor_heap for a game that crashes with it.\n"
+        "• GE-Proton 11-19 and newer turn it off again on NVIDIA's driver, where it "
+        "shows a black scene with only the HUD in some games (vkd3d-proton#2872). "
+        "'Force on' also sets PROTON_VKD3D_DESCRIPTOR_HEAP=1, which keeps it on there.\n\n"
         "Requires: NVIDIA driver 595.44.02 or newer.");
     heapLayout->addWidget(m_descriptorHeap, 1);
     layout->addWidget(heapRow);

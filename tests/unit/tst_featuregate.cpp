@@ -649,8 +649,12 @@ void TstFeatureGate::realFeatures_data()
         QVersionNumber(610, 57, 4), QVersionNumber(11, 12), Fork::GE, Status::Supported);
     row("reflex on 620 + GE 11-11", Feature::Reflex,
         QVersionNumber(620, 70, 6), QVersionNumber(11, 11), Fork::GE, Status::Supported);
-    row("reflex on 620 + CachyOS", Feature::Reflex,
-        QVersionNumber(620, 70, 6), QVersionNumber(11, 0, 20261015), Fork::CachyOS,
+    // CachyOS ships the same DXVK-NVAPI build as Valve 11.0-3 from 11.0-20261005.
+    row("reflex on 620 + CachyOS 11.0-20261005", Feature::Reflex,
+        QVersionNumber(620, 70, 6), QVersionNumber(11, 0, 20261005), Fork::CachyOS,
+        Status::Unneeded);
+    row("reflex on 620 + CachyOS 11.0-20260703", Feature::Reflex,
+        QVersionNumber(620, 70, 6), QVersionNumber(11, 0, 20260703), Fork::CachyOS,
         Status::Supported);
     // Valve's 11.0-3 ships a DXVK-NVAPI build that already has it.
     row("reflex on 620 + Valve 11.0-3", Feature::Reflex,
@@ -658,19 +662,34 @@ void TstFeatureGate::realFeatures_data()
     row("reflex on 620 + Valve 11.0-2", Feature::Reflex,
         QVersionNumber(620, 70, 6), valve11_2, Fork::Valve, Status::Supported);
 
-    // vkd3d-proton 3.2 made the descriptor heap the default (GE 11-13).
+    // vkd3d-proton 3.2 made the descriptor heap the default (GE 11-13,
+    // CachyOS 11.0-20261203); GE 11-19 turns it off again on NVIDIA's driver,
+    // so forcing it on is never called redundant on GE.
     row("descriptor heap on GE 11-12", Feature::Vkd3dDescriptorHeap,
         QVersionNumber(620), QVersionNumber(11, 12), Fork::GE, Status::Supported);
-    row("descriptor heap on GE 11-13", Feature::Vkd3dDescriptorHeap,
-        QVersionNumber(620), QVersionNumber(11, 13), Fork::GE, Status::Unneeded);
-    row("descriptor heap on old driver + GE 11-13", Feature::Vkd3dDescriptorHeap,
-        QVersionNumber(590), QVersionNumber(11, 13), Fork::GE, Status::BelowMinDriver);
+    row("descriptor heap on GE 11-19", Feature::Vkd3dDescriptorHeap,
+        QVersionNumber(620), QVersionNumber(11, 19), Fork::GE, Status::Supported);
+    row("descriptor heap on old driver + GE 11-19", Feature::Vkd3dDescriptorHeap,
+        QVersionNumber(590), QVersionNumber(11, 19), Fork::GE, Status::BelowMinDriver);
+    row("descriptor heap on CachyOS 11.0-20261203", Feature::Vkd3dDescriptorHeap,
+        QVersionNumber(620), QVersionNumber(11, 0, 20261203), Fork::CachyOS, Status::Unneeded);
+    row("descriptor heap on CachyOS 11.0-20261015", Feature::Vkd3dDescriptorHeap,
+        QVersionNumber(620), QVersionNumber(11, 0, 20261015), Fork::CachyOS, Status::Supported);
     row("no descriptor heap on GE 11-12", Feature::Vkd3dNoDescriptorHeap,
         {}, QVersionNumber(11, 12), Fork::GE, Status::BelowMinProton);
     row("no descriptor heap on GE 11-13", Feature::Vkd3dNoDescriptorHeap,
         {}, QVersionNumber(11, 13), Fork::GE, Status::Supported);
-    row("no descriptor heap is not in CachyOS yet", Feature::Vkd3dNoDescriptorHeap,
-        {}, QVersionNumber(11, 0, 20261015), Fork::CachyOS, Status::WrongFork);
+    row("no descriptor heap on 620 + GE 11-17", Feature::Vkd3dNoDescriptorHeap,
+        QVersionNumber(620), QVersionNumber(11, 17), Fork::GE, Status::Supported);
+    row("no descriptor heap on 620 + GE 11-19", Feature::Vkd3dNoDescriptorHeap,
+        QVersionNumber(620), QVersionNumber(11, 19), Fork::GE, Status::Unneeded);
+    // No NVIDIA driver known (NVK, AMD, or not probed yet): GE keeps the heap.
+    row("no descriptor heap without NVIDIA driver + GE 11-19", Feature::Vkd3dNoDescriptorHeap,
+        {}, QVersionNumber(11, 19), Fork::GE, Status::Supported);
+    row("no descriptor heap on 620 + CachyOS 11.0-20261203", Feature::Vkd3dNoDescriptorHeap,
+        QVersionNumber(620), QVersionNumber(11, 0, 20261203), Fork::CachyOS, Status::Supported);
+    row("no descriptor heap on CachyOS 11.0-20261015", Feature::Vkd3dNoDescriptorHeap,
+        {}, QVersionNumber(11, 0, 20261015), Fork::CachyOS, Status::BelowMinProton);
     row("no descriptor heap is not in Valve Proton", Feature::Vkd3dNoDescriptorHeap,
         {}, QVersionNumber(11, 0, 3), Fork::Valve, Status::WrongFork);
 

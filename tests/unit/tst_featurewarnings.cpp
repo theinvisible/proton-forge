@@ -205,8 +205,8 @@ void TstFeatureWarnings::reflexIsUnneededWithoutLayer()
     in.gate.driver = QVersionNumber(620, 70, 6);
     QCOMPARE(FeatureWarnings::collect(s, in), QStringList{QStringLiteral(
         "Reflex: not needed with NVIDIA driver ≥ 615 and DXVK-NVAPI ≥ 0.9.3 "
-        "(GE-Proton ≥ 11-12, Proton ≥ 11.0-3) — Reflex works without the Vulkan "
-        "layer there (detected 620.70.6)")});
+        "(GE-Proton ≥ 11-12, Proton ≥ 11.0-3, Proton-CachyOS ≥ 11.0-20261005) — "
+        "Reflex works without the Vulkan layer there (detected 620.70.6)")});
 
     in.gate.driver = QVersionNumber(610, 57, 4);
     QVERIFY(FeatureWarnings::collect(s, in).isEmpty());
@@ -221,21 +221,38 @@ void TstFeatureWarnings::descriptorHeapFollowsVkd3d32()
     // Forcing the heap on where it is already the default.
     DLSSSettings on;
     on.enableVkd3dDescriptorHeap = true;
-    in.gate.fork = Fork::GE;
-    in.gate.proton = QVersionNumber(11, 13);
+    in.gate.fork = Fork::CachyOS;
+    in.gate.proton = QVersionNumber(11, 0, 20261203);
     QCOMPARE(FeatureWarnings::collect(on, in), QStringList{QStringLiteral(
-        "VKD3D Descriptor Heap: not needed on GE-Proton ≥ 11-13 — vkd3d-proton uses "
-        "the descriptor heap by default there and no longer reads this flag")});
+        "VKD3D Descriptor Heap: not needed on Proton-CachyOS ≥ 11.0-20261203 — "
+        "vkd3d-proton 3.2 uses the descriptor heap by default there")});
+    // GE 11-19 turns it off on NVIDIA; PROTON_VKD3D_DESCRIPTOR_HEAP brings it back.
+    in.gate.fork = Fork::GE;
+    in.gate.proton = QVersionNumber(11, 19);
+    QVERIFY(FeatureWarnings::collect(on, in).isEmpty());
 
-    // The opt-out where no vkd3d-proton reads it yet.
+    // The opt-out where GE already does it on NVIDIA's driver.
     DLSSSettings off;
     off.disableVkd3dDescriptorHeap = true;
+    QCOMPARE(FeatureWarnings::collect(off, in), QStringList{QStringLiteral(
+        "VKD3D Descriptor Heap off: not needed on GE-Proton ≥ 11-19 with NVIDIA's "
+        "driver — GE turns the descriptor heap off there itself (vkd3d-proton#2872) "
+        "(detected 620.70.6)")});
+    in.gate.proton = QVersionNumber(11, 17);
     QVERIFY(FeatureWarnings::collect(off, in).isEmpty());
+
+    // The opt-out where no vkd3d-proton reads it yet.
     in.gate.fork = Fork::CachyOS;
     in.gate.proton = QVersionNumber(11, 0, 20261015);
     QCOMPARE(FeatureWarnings::collect(off, in), QStringList{QStringLiteral(
+        "VKD3D Descriptor Heap off: no_descriptor_heap needs vkd3d-proton 3.2 "
+        "(GE-Proton ≥ 11-13, Proton-CachyOS ≥ 11.0-20261203)")});
+    in.gate.fork = Fork::Valve;
+    in.gate.proton = QVersionNumber(11, 0, 3);
+    QCOMPARE(FeatureWarnings::collect(off, in), QStringList{QStringLiteral(
         "VKD3D Descriptor Heap off: only vkd3d-proton 3.2 reads no_descriptor_heap — "
-        "currently GE-Proton ≥ 11-13; elsewhere the heap is off by default anyway")});
+        "currently GE-Proton ≥ 11-13 and Proton-CachyOS ≥ 11.0-20261203; elsewhere "
+        "the heap is off by default anyway")});
 
     // Both set: only the opt-out is written, so only the opt-out is judged.
     off.enableVkd3dDescriptorHeap = true;

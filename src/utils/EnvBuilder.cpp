@@ -53,6 +53,7 @@ const std::vector<VarSpec>& varSpecs()
         {"DXVK_NVAPI_D3D12_NV_SHADER_EXTN", Proton, &S::enableD3D12ShaderExtensions},
         {"PROTON_VKD3D_LOWLATENCY",         Proton, &S::enableVkd3dLowLatency},
         {"VKD3D_CONFIG",                    Proton},
+        {"PROTON_VKD3D_DESCRIPTOR_HEAP",    Proton},
         {"PROTON_DLSS_UPGRADE",             Proton},
         {"PROTON_STREAMLINE_UPGRADE",       Proton, &S::protonStreamlineUpgrade},
         {"PROTON_DLSS_INDICATOR",           Proton, &S::showIndicator},
@@ -169,7 +170,8 @@ CustomParts splitCustom(const QString& custom)
 }
 
 // Joins the VKD3D_CONFIG flags ProtonForge manages (descriptor_heap before
-// vkd3d-proton 3.2, no_descriptor_heap from it) with any foreign flags
+// vkd3d-proton 3.2, no_descriptor_heap from it — "force on" from 3.2 is
+// PROTON_VKD3D_DESCRIPTOR_HEAP, see managedEnv()) with any foreign flags
 // round-tripped through vkd3dConfigExtra, so both survive. The opt-out wins if
 // a hand-edited profile ever has both.
 QString vkd3dConfigValue(const DLSSSettings& s)
@@ -267,6 +269,12 @@ QList<QPair<QString, QString>> managedEnv(const DLSSSettings& s, QStringList& cu
 
     const QString vkd3dConfig = joinNonEmpty(vkd3dConfigValue(s), customVkd3d, ',');
     if (!vkd3dConfig.isEmpty()) set("VKD3D_CONFIG", vkd3dConfig);
+    // vkd3d-proton 3.2 made the heap the default and stopped reading
+    // descriptor_heap; GE-Proton 11-19 then turned it off again on NVIDIA's
+    // driver (vkd3d-proton#2872) unless PROTON_VKD3D_DESCRIPTOR_HEAP=1. Both
+    // names, so "force on" holds on whichever vkd3d-proton the game gets.
+    if (s.enableVkd3dDescriptorHeap && !s.disableVkd3dDescriptorHeap)
+        set("PROTON_VKD3D_DESCRIPTOR_HEAP", one);
 
     if (s.dlssUpgrade)
         set("PROTON_DLSS_UPGRADE", isDlssVersion(s.dlssVersion) ? s.dlssVersion : one);
@@ -375,9 +383,11 @@ void applyDrsSubKey(DLSSSettings& s, const QString& key, const QString& value)
     } else if (key == "NGX_DLSSG_DYNAMIC_MULTI_FRAME_COUNT_MAX") {
         s.fgDynamicMaxCount = value.toInt();
     }
-    // Unknown NGX_* sub-keys are dropped: there is no field for them and they
-    // cannot be re-emitted via the DRS settings builder. This is acceptable
-    // because every key buildDRSSettings emits is handled above.
+    // SL_DLSS_OVERRIDE has no field: buildDRSSettings derives it from the
+    // three overrides, so dropping it here loses nothing. Other unknown
+    // sub-keys are dropped too: there is no field for them and they cannot
+    // be re-emitted via the DRS settings builder. This is acceptable because
+    // every key buildDRSSettings emits is handled above or derived.
 }
 
 // Applies a single KEY=VALUE token. Returns true if the key is one ProtonForge
@@ -428,6 +438,12 @@ bool applyKnownEnvVar(DLSSSettings& s, const QString& key, const QString& value)
         return true;
     }
     if (key == "MANGOHUD") { s.enableMangoHud = (value != "0"); return true; }
+    // GE-Proton's switch for the heap on NVIDIA; written alongside
+    // VKD3D_CONFIG=descriptor_heap, and alone it means the same.
+    if (key == "PROTON_VKD3D_DESCRIPTOR_HEAP") {
+        if (value != "0") s.enableVkd3dDescriptorHeap = true;
+        return true;
+    }
     // DXVK covers D3D8-11, VKD3D covers D3D12 — both map onto the same
     // frame-rate-limit setting and are emitted together. DXVK_FRAME_RATE is
     // what DXVK read before 3.0; still understood, so old strings migrate to
@@ -591,6 +607,16 @@ QString EnvBuilder::buildDRSSettings(const DLSSSettings& settings)
                 drsSettings << QString("NGX_DLSSG_DYNAMIC_MULTI_FRAME_COUNT_MAX=%1").arg(settings.fgDynamicMaxCount);
             }
         }
+    }
+
+    // Most recent games reach DLSS through Streamline, which ignores driver
+    // overrides unless this is on — NVIDIA's R620 gaming guide: it "extends
+    // the driver overrides to games using Streamline". DXVK-NVAPI knows the
+    // name from 6eccf856 (2026-09-08; GE-Proton ≥ 11-7, Proton-CachyOS ≥
+    // 11.0-20261005, Proton ≥ 11.0-3); an older one skips the unknown key and
+    // applies the rest, so it needs no gate.
+    if (settings.srOverride || settings.rrOverride || settings.fgOverride) {
+        drsSettings << "SL_DLSS_OVERRIDE=on";
     }
 
     return drsSettings.join(",");

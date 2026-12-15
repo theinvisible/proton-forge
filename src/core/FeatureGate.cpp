@@ -140,12 +140,15 @@ const Requirement& requirementFor(Feature feature)
         // DXVK-NVAPI 0.9.3 drives Reflex through VK_NV_low_latency rev. 2,
         // which drivers have from R615: no layer, no switch. GE ships 0.9.3
         // from 11-12; Valve's 11.0-3 ships v0.9.2-94-g0f26995, which already
-        // has that implementation. Add CachyOS once a release ships it.
+        // has that implementation (aaf717ae), and so does Proton-CachyOS from
+        // 11.0-20261005 (11.0-20260703 bundles ffb351d6, before it).
         r.unneededFromDriver = QVersionNumber(615);
         r.unneededFromFork[Fork::GE] = QVersionNumber(11, 12);
         r.unneededFromFork[Fork::Valve] = QVersionNumber(11, 0, 3);
+        r.unneededFromFork[Fork::CachyOS] = QVersionNumber(11, 0, 20261005);
         r.unneededNote = QStringLiteral("not needed with NVIDIA driver ≥ 615 and DXVK-NVAPI "
-                                        "≥ 0.9.3 (GE-Proton ≥ 11-12, Proton ≥ 11.0-3) — "
+                                        "≥ 0.9.3 (GE-Proton ≥ 11-12, Proton ≥ 11.0-3, "
+                                        "Proton-CachyOS ≥ 11.0-20261005) — "
                                         "Reflex works without the Vulkan layer there");
         return r;
     }();
@@ -198,19 +201,37 @@ const Requirement& requirementFor(Feature feature)
                                     "Proton-CachyOS or GE-Proton");
         // vkd3d-proton de580e7 (2026-11-04, released in 3.2) made the heap the
         // default and replaced the descriptor_heap flag with no_descriptor_heap.
-        // GE ships it from 11-13 (vkd3d cae8353e). Add the others once they do.
-        r.unneededFromFork[Fork::GE] = QVersionNumber(11, 13);
-        r.unneededNote = QStringLiteral("not needed on GE-Proton ≥ 11-13 — vkd3d-proton uses the "
-                                        "descriptor heap by default there and no longer reads "
-                                        "this flag");
+        // Proton-CachyOS ships it from 11.0-20261203 (vkd3d 91320c71), where the
+        // option is then redundant. GE shipped it from 11-13 (vkd3d cae8353e),
+        // but 11-19 turned the heap off again on NVIDIA's driver
+        // (vkd3d-proton#2872, GE 4d045ebf); PROTON_VKD3D_DESCRIPTOR_HEAP=1,
+        // which "force on" writes too, keeps it there. 11-13 to 11-18 would
+        // be redundant, but a window cannot be expressed and staying quiet
+        // there is the lenient side.
+        r.unneededFromFork[Fork::CachyOS] = QVersionNumber(11, 0, 20261203);
+        r.unneededNote = QStringLiteral("not needed on Proton-CachyOS ≥ 11.0-20261203 — "
+                                        "vkd3d-proton 3.2 uses the descriptor heap by default "
+                                        "there");
         return r;
     }();
     static const Requirement vkd3dNoDescriptorHeap = [] {
         Requirement r;
         r.minGE = QVersionNumber(11, 13);
-        r.note = QStringLiteral("no_descriptor_heap needs vkd3d-proton 3.2 (GE-Proton ≥ 11-13)");
+        r.minCachyOS = QVersionNumber(11, 0, 20261203);
+        r.note = QStringLiteral("no_descriptor_heap needs vkd3d-proton 3.2 (GE-Proton ≥ 11-13, "
+                                "Proton-CachyOS ≥ 11.0-20261203)");
         r.forkNote = QStringLiteral("only vkd3d-proton 3.2 reads no_descriptor_heap — currently "
-                                    "GE-Proton ≥ 11-13; elsewhere the heap is off by default anyway");
+                                    "GE-Proton ≥ 11-13 and Proton-CachyOS ≥ 11.0-20261203; "
+                                    "elsewhere the heap is off by default anyway");
+        // GE 11-19 does it by itself on NVIDIA's proprietary driver
+        // (vkd3d-proton#2872). Any driver version counts: ctx.driver is only
+        // known from NVML or /proc/driver/nvidia, so NVK, where GE keeps the
+        // heap, never matches. CachyOS has no such patch.
+        r.unneededFromDriver = QVersionNumber(0);
+        r.unneededFromFork[Fork::GE] = QVersionNumber(11, 19);
+        r.unneededNote = QStringLiteral("not needed on GE-Proton ≥ 11-19 with NVIDIA's driver — "
+                                        "GE turns the descriptor heap off there itself "
+                                        "(vkd3d-proton#2872)");
         return r;
     }();
     static const Requirement ntsyncOptIn = [] {

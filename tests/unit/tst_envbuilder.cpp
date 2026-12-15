@@ -53,6 +53,8 @@ private slots:
     void dxvkConfigKeepsForeignEntries();
     void customConfigIsMergedNotShadowed();
     void descriptorHeapOptOut();
+    void descriptorHeapForceOnCoversGe();
+    void streamlineOverrideFollowsOverrides();
     void dlssVersionRoundTrips();
     void priorityHighIsKeptAsCustom();
     void hdrImportsFromDxvkHdr();
@@ -206,21 +208,21 @@ void TstEnvBuilder::roundTrips_data()
     DLSSSettings sr;
     sr.srOverride = true;
     sr.srMode = "Custom";
-    sr.srPreset = "Preset E";
+    sr.srPreset = "RENDER_PRESET_E";
     sr.srScalingRatio = 66;
     QTest::newRow("super resolution") << sr;
 
     DLSSSettings rr;
     rr.rrOverride = true;
     rr.rrMode = "Balanced";
-    rr.rrPreset = "Preset D";
+    rr.rrPreset = "RENDER_PRESET_D";
     QTest::newRow("ray reconstruction") << rr;
 
     DLSSSettings fg;
     fg.fgOverride = true;
     fg.fgMultiFrameCount = 3;
     fg.fgMode = "On";
-    fg.fgPreset = "Preset E";
+    fg.fgPreset = "RENDER_PRESET_B";
     QTest::newRow("frame generation") << fg;
 
     DLSSSettings dynamic;
@@ -451,7 +453,8 @@ void TstEnvBuilder::drsSettings_data()
     sr.srOverride = true;
     sr.srMode = "Quality";
     QTest::newRow("sr mode is lowercased")
-        << sr << QStringList{"NGX_DLSS_SR_OVERRIDE=on", "NGX_DLSS_SR_MODE=quality"};
+        << sr << QStringList{"NGX_DLSS_SR_OVERRIDE=on", "NGX_DLSS_SR_MODE=quality",
+                             "SL_DLSS_OVERRIDE=on"};
 
     DLSSSettings rr;
     rr.rrOverride = true;
@@ -923,6 +926,61 @@ void TstEnvBuilder::descriptorHeapOptOut()
     QCOMPARE(parsed.vkd3dConfigExtra, QStringLiteral("dxr"));
 }
 
+void TstEnvBuilder::descriptorHeapForceOnCoversGe()
+{
+    // GE-Proton 11-19 turns the heap off on NVIDIA's driver unless
+    // PROTON_VKD3D_DESCRIPTOR_HEAP=1, and vkd3d-proton 3.2 no longer reads
+    // descriptor_heap: "force on" writes both.
+    DLSSSettings s;
+    s.enableVkd3dDescriptorHeap = true;
+    const QString built = EnvBuilder::buildLaunchOptions(s);
+    QCOMPARE(built, QStringLiteral(
+        "VKD3D_CONFIG=descriptor_heap PROTON_VKD3D_DESCRIPTOR_HEAP=1 %command%"));
+    QCOMPARE(EnvBuilder::buildLaunchOptions(reparse(built, DLSSSettings())), built);
+    QCOMPARE(EnvBuilder::buildEnvironment(s).value("PROTON_VKD3D_DESCRIPTOR_HEAP"),
+             QStringLiteral("1"));
+
+    // GE's variable alone means the same and is ours, not a custom parameter.
+    const DLSSSettings parsed = reparse("PROTON_VKD3D_DESCRIPTOR_HEAP=1 %command%",
+                                        DLSSSettings());
+    QVERIFY(parsed.enableVkd3dDescriptorHeap);
+    QCOMPARE(parsed.customLaunchParams, QStringLiteral("%command%"));
+    QCOMPARE(EnvBuilder::buildLaunchOptions(parsed), built);
+
+    // =0 is consumed and changes nothing.
+    QVERIFY(!reparse("PROTON_VKD3D_DESCRIPTOR_HEAP=0 %command%", DLSSSettings())
+                 .enableVkd3dDescriptorHeap);
+}
+
+void TstEnvBuilder::streamlineOverrideFollowsOverrides()
+{
+    // No override, no Streamline override.
+    QVERIFY(EnvBuilder::buildDRSSettings(DLSSSettings()).isEmpty());
+
+    // Any one of the three brings it, once, at the end.
+    for (bool DLSSSettings::* field :
+         {&DLSSSettings::srOverride, &DLSSSettings::rrOverride, &DLSSSettings::fgOverride}) {
+        DLSSSettings s;
+        s.*field = true;
+        const QString drs = EnvBuilder::buildDRSSettings(s);
+        QVERIFY2(drs.endsWith(",SL_DLSS_OVERRIDE=on"), qPrintable(drs));
+        QCOMPARE(drs.count("SL_DLSS_OVERRIDE"), 1);
+    }
+
+    // It is derived, not stored: a string carrying it parses back to the same
+    // string, and a lone one without overrides is dropped rather than kept as
+    // a custom parameter.
+    DLSSSettings sr;
+    sr.srOverride = true;
+    const QString built = EnvBuilder::buildLaunchOptions(sr);
+    const DLSSSettings parsed = reparse(built, DLSSSettings());
+    QCOMPARE(parsed.customLaunchParams, QStringLiteral("%command%"));
+    QCOMPARE(EnvBuilder::buildLaunchOptions(parsed), built);
+    QCOMPARE(EnvBuilder::buildLaunchOptions(
+                 reparse("DXVK_NVAPI_DRS_SETTINGS=SL_DLSS_OVERRIDE=on %command%", DLSSSettings())),
+             QStringLiteral("%command%"));
+}
+
 void TstEnvBuilder::dlssVersionRoundTrips()
 {
     DLSSSettings s;
@@ -1072,10 +1130,11 @@ void TstEnvBuilder::emissionOrderIsStable()
         "DXVK_NVAPI_D3D12_NV_SHADER_EXTN=1 "
         "PROTON_VKD3D_LOWLATENCY=1 "
         "VKD3D_CONFIG=descriptor_heap,dxr "
+        "PROTON_VKD3D_DESCRIPTOR_HEAP=1 "
         "PROTON_DLSS_UPGRADE=310.9.1 "
         "PROTON_STREAMLINE_UPGRADE=1 "
         "PROTON_DLSS_INDICATOR=1 "
-        "DXVK_NVAPI_DRS_SETTINGS=NGX_DLSS_SR_OVERRIDE=on,NGX_DLSS_SR_MODE=custom,NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_K,NGX_DLSS_SR_OVERRIDE_SCALING_RATIO=66,NGX_DLSS_RR_OVERRIDE=on,NGX_DLSS_RR_MODE=custom,NGX_DLSS_RR_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_F,NGX_DLSS_RR_OVERRIDE_SCALING_RATIO=90,NGX_DLSS_FG_OVERRIDE=on,NGX_DLSSG_MULTI_FRAME_COUNT=3,NGX_DLSSG_MODE=dynamic,NGX_DLSS_FG_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_B,NGX_DLSSG_DYNAMIC_TARGET_FRAME_RATE=120,NGX_DLSSG_DYNAMIC_MULTI_FRAME_COUNT_MAX=3 "
+        "DXVK_NVAPI_DRS_SETTINGS=NGX_DLSS_SR_OVERRIDE=on,NGX_DLSS_SR_MODE=custom,NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_K,NGX_DLSS_SR_OVERRIDE_SCALING_RATIO=66,NGX_DLSS_RR_OVERRIDE=on,NGX_DLSS_RR_MODE=custom,NGX_DLSS_RR_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_F,NGX_DLSS_RR_OVERRIDE_SCALING_RATIO=90,NGX_DLSS_FG_OVERRIDE=on,NGX_DLSSG_MULTI_FRAME_COUNT=3,NGX_DLSSG_MODE=dynamic,NGX_DLSS_FG_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_B,NGX_DLSSG_DYNAMIC_TARGET_FRAME_RATE=120,NGX_DLSSG_DYNAMIC_MULTI_FRAME_COUNT_MAX=3,SL_DLSS_OVERRIDE=on "
         "NVPRESENT_ENABLE_SMOOTH_MOTION=1 "
         "NVPRESENT_QUEUE_FAMILY=1 "
         "DXVK_CONFIG=\"dxvk.maxFrameRate=90;dxgi.syncInterval=0\" "
