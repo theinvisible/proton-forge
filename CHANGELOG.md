@@ -6,6 +6,8 @@ section here (see `RELEASE.md`). Unreleased work goes under `[Unreleased]`.
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-15
+
 ### Changed
 
 - **DLSS overrides reach Streamline games.** Every Super Resolution, Ray
