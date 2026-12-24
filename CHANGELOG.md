@@ -6,6 +6,8 @@ section here (see `RELEASE.md`). Unreleased work goes under `[Unreleased]`.
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-24
+
 ### Changed
 
 - **FG Mode "Dynamic"** now shows a note that it may not work under Proton yet:
