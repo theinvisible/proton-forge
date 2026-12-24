@@ -224,19 +224,23 @@ QString joinNonEmpty(const QString& a, const QString& b, QChar sep)
 // string and a direct launch cannot drift apart.
 //
 // `customEnv` is the KEY=VALUE part of the user's custom parameters. A
-// DXVK_CONFIG or VKD3D_CONFIG in it is merged into ours and removed from it:
-// both builders put custom variables last, and the later assignment wins, so
-// left alone it would silently replace the frame cap or descriptor_heap.
+// DXVK_CONFIG, VKD3D_CONFIG or DXVK_NVAPI_DRS_SETTINGS in it is merged into
+// ours and removed from it: both builders put custom variables last, and the
+// later assignment wins, so left alone it would silently replace the frame
+// cap, descriptor_heap or every DLSS override.
 QList<QPair<QString, QString>> managedEnv(const DLSSSettings& s, QStringList& customEnv)
 {
-    QString customDxvk, customVkd3d;
+    QString customDxvk, customVkd3d, customDrs;
     for (auto it = customEnv.begin(); it != customEnv.end();) {
         const int eq = it->indexOf('=');
         const QString key = it->left(eq);
-        if (key == QLatin1String("DXVK_CONFIG") || key == QLatin1String("VKD3D_CONFIG")) {
-            QString& into = key == QLatin1String("DXVK_CONFIG") ? customDxvk : customVkd3d;
-            into = joinNonEmpty(into, stripQuotes(it->mid(eq + 1)),
-                                key == QLatin1String("DXVK_CONFIG") ? ';' : ',');
+        QString* into = key == QLatin1String("DXVK_CONFIG")             ? &customDxvk
+                      : key == QLatin1String("VKD3D_CONFIG")            ? &customVkd3d
+                      : key == QLatin1String("DXVK_NVAPI_DRS_SETTINGS") ? &customDrs
+                                                                        : nullptr;
+        if (into) {
+            *into = joinNonEmpty(*into, stripQuotes(it->mid(eq + 1)),
+                                 into == &customDxvk ? ';' : ',');
             it = customEnv.erase(it);
         } else {
             ++it;
@@ -279,7 +283,8 @@ QList<QPair<QString, QString>> managedEnv(const DLSSSettings& s, QStringList& cu
     if (s.dlssUpgrade)
         set("PROTON_DLSS_UPGRADE", isDlssVersion(s.dlssVersion) ? s.dlssVersion : one);
 
-    const QString drs = EnvBuilder::buildDRSSettings(s);
+    // Custom entries last: DXVK-NVAPI lets the later of two equal keys win.
+    const QString drs = joinNonEmpty(EnvBuilder::buildDRSSettings(s), customDrs, ',');
     if (!drs.isEmpty()) set("DXVK_NVAPI_DRS_SETTINGS", drs);
 
     // Present on the graphics queue so third-party overlays see the frames;
@@ -351,9 +356,12 @@ QString canonicalize(const QString& value, const QStringList& options)
     return value;
 }
 
-// Applies one NGX_* sub-key from a DXVK_NVAPI_DRS_SETTINGS value to settings.
-void applyDrsSubKey(DLSSSettings& s, const QString& key, const QString& value)
+// Applies one sub-key from a DXVK_NVAPI_DRS_SETTINGS value to settings.
+// Returns false for one there is no field for. DXVK-NVAPI ignores the case of
+// the key, and its wiki writes them in lower case.
+bool applyDrsSubKey(DLSSSettings& s, const QString& rawKey, const QString& value)
 {
+    const QString key = rawKey.toUpper();
     if (key == "NGX_DLSS_SR_OVERRIDE") {
         s.srOverride = (value.compare("on", Qt::CaseInsensitive) == 0);
     } else if (key == "NGX_DLSS_SR_MODE") {
@@ -382,12 +390,13 @@ void applyDrsSubKey(DLSSSettings& s, const QString& key, const QString& value)
         s.fgDynamicTargetFps = value.toInt();
     } else if (key == "NGX_DLSSG_DYNAMIC_MULTI_FRAME_COUNT_MAX") {
         s.fgDynamicMaxCount = value.toInt();
+    } else {
+        // SL_DLSS_OVERRIDE=on has no field: buildDRSSettings derives it from
+        // the three overrides, so dropping it loses nothing. Any other value
+        // is the user's own.
+        return key == "SL_DLSS_OVERRIDE" && value.compare("on", Qt::CaseInsensitive) == 0;
     }
-    // SL_DLSS_OVERRIDE has no field: buildDRSSettings derives it from the
-    // three overrides, so dropping it here loses nothing. Other unknown
-    // sub-keys are dropped too: there is no field for them and they cannot
-    // be re-emitted via the DRS settings builder. This is acceptable because
-    // every key buildDRSSettings emits is handled above or derived.
+    return true;
 }
 
 // Applies a single KEY=VALUE token. Returns true if the key is one ProtonForge
@@ -487,12 +496,14 @@ bool applyKnownEnvVar(DLSSSettings& s, const QString& key, const QString& value)
         return true;
     }
     if (key == "DXVK_NVAPI_DRS_SETTINGS") {
+        QStringList rest;
         const QStringList parts = value.split(',', Qt::SkipEmptyParts);
         for (const QString& part : parts) {
-            int eq = part.indexOf('=');
-            if (eq > 0)
-                applyDrsSubKey(s, part.left(eq), part.mid(eq + 1));
+            const int eq = part.indexOf('=');
+            if (eq > 0 && !applyDrsSubKey(s, part.left(eq), part.mid(eq + 1)))
+                rest << part;
         }
+        s.drsSettingsExtra = joinNonEmpty(s.drsSettingsExtra, rest.join(','), ',');
         return true;
     }
     return false;
@@ -619,6 +630,11 @@ QString EnvBuilder::buildDRSSettings(const DLSSSettings& settings)
         drsSettings << "SL_DLSS_OVERRIDE=on";
     }
 
+    // Foreign entries, e.g. the DLSS 5 Neural Rendering keys (NGX_DLSS_NR_*).
+    if (!settings.drsSettingsExtra.isEmpty()) {
+        drsSettings << settings.drsSettingsExtra;
+    }
+
     return drsSettings.join(",");
 }
 
@@ -710,6 +726,7 @@ EnvBuilder::ParsedLaunchOptions EnvBuilder::parseLaunchOptions(const QString& ra
     s.rrOverride = false; s.rrMode.clear(); s.rrPreset.clear(); s.rrScalingRatio = 0;
     s.fgOverride = false; s.fgMultiFrameCount = 0; s.fgMode.clear(); s.fgPreset.clear();
     s.fgDynamicTargetFps = 0; s.fgDynamicMaxCount = 0;
+    s.drsSettingsExtra.clear();
     s.smoothMotionGraphicsQueue = false;
     s.enableFrameRateLimit = false; s.targetFrameRate = 60; s.dxvkConfigExtra.clear();
     s.enableProtonHDR = false;

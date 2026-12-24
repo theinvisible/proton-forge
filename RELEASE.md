@@ -78,8 +78,8 @@ The automation creates:
 - **Binary:** `ProtonForge` (Qt6 executable)
 - **Packages:** one `.deb` per Ubuntu LTS, each built in that distribution's own
   container and qualified with its codename —
-  `protonforge_X.Y.Z~noble_amd64.deb` (24.04) and
-  `protonforge_X.Y.Z~resolute_amd64.deb` (26.04). The targets come from
+  `protonforge_X.Y.Z.noble_amd64.deb` (24.04) and
+  `protonforge_X.Y.Z.resolute_amd64.deb` (26.04). The targets come from
   `packaging/distros.txt`, whose fourth column marks the ones a release ships.
 - **AppImage:** one file for every distribution,
   `ProtonForge-X.Y.Z-x86_64.AppImage`, built in Debian bookworm — the oldest
@@ -109,7 +109,7 @@ bash build-appimage.sh . dist
 # Go to: https://github.com/theinvisible/proton-forge/releases/new
 # - Tag: v1.0.3
 # - Title: ProtonForge v1.0.3
-# - Upload: protonforge_1.0.3~noble_amd64.deb and protonforge_1.0.3~resolute_amd64.deb
+# - Upload: protonforge_1.0.3.noble_amd64.deb and protonforge_1.0.3.resolute_amd64.deb
 ```
 
 ## 🐛 Manual Workflow Trigger

@@ -49,6 +49,10 @@ public:
     int fgDynamicTargetFps = 0;  // NGX_DLSSG_DYNAMIC_TARGET_FRAME_RATE, 0 = driver default
     int fgDynamicMaxCount = 0;   // NGX_DLSSG_DYNAMIC_MULTI_FRAME_COUNT_MAX, same scale as fgMultiFrameCount
 
+    // Other DXVK_NVAPI_DRS_SETTINGS entries (e.g. "NGX_DLSS_NR_OVERRIDE=on")
+    // round-tripped from imported launch options. Not in the UI.
+    QString drsSettingsExtra;
+
     // DLSS Upgrade (PROTON_DLSS_UPGRADE, Proton-CachyOS / GE-Proton)
     bool dlssUpgrade = false;
     bool protonStreamlineUpgrade = false;  // PROTON_STREAMLINE_UPGRADE=1 — GE ≥ 11-12

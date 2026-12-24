@@ -380,8 +380,8 @@ QGroupBox* DlssPage::createFrameGenerationGroup()
         "\n\nOnly used with FG Mode \"Dynamic\": Dynamic Multi-Frame Generation "
         "changes the number of generated frames on the fly to reach the target "
         "frame rate. RTX 50 only, DXVK-NVAPI ≥ 0.9.2.\n\n"
-        "Support under Proton is still incomplete — if the game ignores it, use "
-        "a fixed Multi-Frame Count instead.");
+        "May not work under Proton yet: DXVK-NVAPI lacks functions it needs. A "
+        "fixed Multi-Frame Count is the reliable choice.");
 
     m_fgDynamicTargetFps = new QSpinBox(this);
     m_fgDynamicTargetFps->setRange(0, 1000);

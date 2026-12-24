@@ -91,8 +91,8 @@ wrong release installs fine but does not start.
 
 | Package | For |
 |---|---|
-| `protonforge_X.Y.Z~noble_amd64.deb` | Ubuntu 24.04 and derivatives |
-| `protonforge_X.Y.Z~resolute_amd64.deb` | Ubuntu 26.04 and newer |
+| `protonforge_X.Y.Z.noble_amd64.deb` | Ubuntu 24.04 and derivatives |
+| `protonforge_X.Y.Z.resolute_amd64.deb` | Ubuntu 26.04 and newer |
 
 ```bash
 sudo apt-get install ./protonforge_*_amd64.deb

@@ -55,6 +55,7 @@ private slots:
     void descriptorHeapOptOut();
     void descriptorHeapForceOnCoversGe();
     void streamlineOverrideFollowsOverrides();
+    void foreignDrsEntriesSurvive();
     void dlssVersionRoundTrips();
     void priorityHighIsKeptAsCustom();
     void hdrImportsFromDxvkHdr();
@@ -128,6 +129,7 @@ private:
         s.targetFrameRate = 90;
         s.dxvkConfigExtra = "dxgi.syncInterval=0";
         s.vkd3dConfigExtra = "dxr";
+        s.drsSettingsExtra = "NGX_DLSS_NR_OVERRIDE=on";
         s.customLaunchParams = "FOO=1 gamemoderun %command% -novid";
         return s;
     }
@@ -981,6 +983,49 @@ void TstEnvBuilder::streamlineOverrideFollowsOverrides()
              QStringLiteral("%command%"));
 }
 
+void TstEnvBuilder::foreignDrsEntriesSurvive()
+{
+    // The keys without a field used to vanish on import, DLSS 5's among them.
+    const QString foreign = QStringLiteral(
+        "NGX_DLSS_NR_OVERRIDE=on,ngx_dlss_nr_override_render_preset_selection=render_preset_b,"
+        "0x10E41E05=1");
+    const QString raw = "DXVK_NVAPI_DRS_SETTINGS=NGX_DLSS_SR_OVERRIDE=on,SL_DLSS_OVERRIDE=on,"
+                        + foreign + " %command%";
+    const DLSSSettings parsed = reparse(raw, DLSSSettings());
+    QVERIFY(parsed.srOverride);
+    QCOMPARE(parsed.drsSettingsExtra, foreign);
+    QCOMPARE(EnvBuilder::buildLaunchOptions(parsed), raw);
+
+    // They need no override of ours, and an import without them clears them.
+    const QString alone = "DXVK_NVAPI_DRS_SETTINGS=" + foreign + " %command%";
+    QCOMPARE(EnvBuilder::buildLaunchOptions(reparse(alone, DLSSSettings())), alone);
+    QVERIFY(reparse("PROTON_LOG=1 %command%", parsed).drsSettingsExtra.isEmpty());
+
+    // DXVK-NVAPI ignores the case of a key, so ours are ours in any case.
+    const DLSSSettings lower = reparse(
+        "DXVK_NVAPI_DRS_SETTINGS=ngx_dlss_sr_override=on,sl_dlss_override=on %command%",
+        DLSSSettings());
+    QVERIFY(lower.srOverride);
+    QVERIFY(lower.drsSettingsExtra.isEmpty());
+
+    // Switching the Streamline override off by hand holds against ours.
+    QCOMPARE(EnvBuilder::buildDRSSettings(reparse(
+                 "DXVK_NVAPI_DRS_SETTINGS=NGX_DLSS_SR_OVERRIDE=on,SL_DLSS_OVERRIDE=off %command%",
+                 DLSSSettings())),
+             QStringLiteral("NGX_DLSS_SR_OVERRIDE=on,SL_DLSS_OVERRIDE=on,SL_DLSS_OVERRIDE=off"));
+
+    // Typed into Custom Launch Parameters they join ours instead of replacing them.
+    DLSSSettings custom;
+    custom.srOverride = true;
+    custom.customLaunchParams = "DXVK_NVAPI_DRS_SETTINGS=NGX_DLSS_NR_OVERRIDE=on %command%";
+    const QString merged = QStringLiteral(
+        "NGX_DLSS_SR_OVERRIDE=on,SL_DLSS_OVERRIDE=on,NGX_DLSS_NR_OVERRIDE=on");
+    const QString built = EnvBuilder::buildLaunchOptions(custom);
+    QCOMPARE(built, "DXVK_NVAPI_DRS_SETTINGS=" + merged + " %command%");
+    QCOMPARE(EnvBuilder::buildEnvironment(custom).value("DXVK_NVAPI_DRS_SETTINGS"), merged);
+    QCOMPARE(EnvBuilder::buildLaunchOptions(reparse(built, DLSSSettings())), built);
+}
+
 void TstEnvBuilder::dlssVersionRoundTrips()
 {
     DLSSSettings s;
@@ -1134,7 +1179,7 @@ void TstEnvBuilder::emissionOrderIsStable()
         "PROTON_DLSS_UPGRADE=310.9.1 "
         "PROTON_STREAMLINE_UPGRADE=1 "
         "PROTON_DLSS_INDICATOR=1 "
-        "DXVK_NVAPI_DRS_SETTINGS=NGX_DLSS_SR_OVERRIDE=on,NGX_DLSS_SR_MODE=custom,NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_K,NGX_DLSS_SR_OVERRIDE_SCALING_RATIO=66,NGX_DLSS_RR_OVERRIDE=on,NGX_DLSS_RR_MODE=custom,NGX_DLSS_RR_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_F,NGX_DLSS_RR_OVERRIDE_SCALING_RATIO=90,NGX_DLSS_FG_OVERRIDE=on,NGX_DLSSG_MULTI_FRAME_COUNT=3,NGX_DLSSG_MODE=dynamic,NGX_DLSS_FG_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_B,NGX_DLSSG_DYNAMIC_TARGET_FRAME_RATE=120,NGX_DLSSG_DYNAMIC_MULTI_FRAME_COUNT_MAX=3,SL_DLSS_OVERRIDE=on "
+        "DXVK_NVAPI_DRS_SETTINGS=NGX_DLSS_SR_OVERRIDE=on,NGX_DLSS_SR_MODE=custom,NGX_DLSS_SR_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_K,NGX_DLSS_SR_OVERRIDE_SCALING_RATIO=66,NGX_DLSS_RR_OVERRIDE=on,NGX_DLSS_RR_MODE=custom,NGX_DLSS_RR_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_F,NGX_DLSS_RR_OVERRIDE_SCALING_RATIO=90,NGX_DLSS_FG_OVERRIDE=on,NGX_DLSSG_MULTI_FRAME_COUNT=3,NGX_DLSSG_MODE=dynamic,NGX_DLSS_FG_OVERRIDE_RENDER_PRESET_SELECTION=RENDER_PRESET_B,NGX_DLSSG_DYNAMIC_TARGET_FRAME_RATE=120,NGX_DLSSG_DYNAMIC_MULTI_FRAME_COUNT_MAX=3,SL_DLSS_OVERRIDE=on,NGX_DLSS_NR_OVERRIDE=on "
         "NVPRESENT_ENABLE_SMOOTH_MOTION=1 "
         "NVPRESENT_QUEUE_FAMILY=1 "
         "DXVK_CONFIG=\"dxvk.maxFrameRate=90;dxgi.syncInterval=0\" "

@@ -32,10 +32,11 @@ private:
     static QJsonObject mutatedJson()
     {
         QJsonObject json = DLSSSettings().toJson();
-        // The *ConfigExtra fields are dropped by toJson when empty; put them
+        // The *Extra fields are dropped by toJson when empty; put them
         // back so the "every field" checks below cover them too.
         json["vkd3dConfigExtra"] = QString("dxr");
         json["dxvkConfigExtra"] = QString("dxgi.syncInterval=0");
+        json["drsSettingsExtra"] = QString("NGX_DLSS_NR_OVERRIDE=on");
 
         for (const QString& key : json.keys()) {
             const QJsonValue value = json.value(key);

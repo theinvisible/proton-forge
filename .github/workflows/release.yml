@@ -245,6 +245,16 @@ jobs:
           merge-multiple: true
           path: packages
 
+      # GitHub replaces the "~" in an asset's name with ".", which left the
+      # download links below pointing at nothing. Renamed here, so the links and
+      # the files agree by our doing; the package version inside keeps its "~".
+      - name: Name the .debs the way GitHub will
+        run: |
+          for deb in packages/*~*.deb; do
+            [ -e "$deb" ] || continue
+            mv -v "$deb" "${deb//\~/.}"
+          done
+
       - name: List what will be published
         run: ls -lh packages/
 
@@ -282,12 +292,12 @@ jobs:
 
           | Package | For |
           |---|---|
-          | \`protonforge_${VERSION}~noble_amd64.deb\` | Ubuntu 24.04 LTS and derivatives (Qt 6.4) |
-          | \`protonforge_${VERSION}~resolute_amd64.deb\` | Ubuntu 26.04 LTS and newer (Qt 6.10) |
+          | \`protonforge_${VERSION}.noble_amd64.deb\` | Ubuntu 24.04 LTS and derivatives (Qt 6.4) |
+          | \`protonforge_${VERSION}.resolute_amd64.deb\` | Ubuntu 26.04 LTS and newer (Qt 6.10) |
 
           \`\`\`bash
-          wget https://github.com/theinvisible/proton-forge/releases/download/v${VERSION}/protonforge_${VERSION}~noble_amd64.deb
-          sudo apt-get install ./protonforge_${VERSION}~noble_amd64.deb
+          wget https://github.com/theinvisible/proton-forge/releases/download/v${VERSION}/protonforge_${VERSION}.noble_amd64.deb
+          sudo apt-get install ./protonforge_${VERSION}.noble_amd64.deb
           \`\`\`
 
           On any other distribution, use the Flatpak or build from source.

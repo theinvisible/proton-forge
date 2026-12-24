@@ -159,6 +159,19 @@ QStringList collect(const DLSSSettings& s, const Input& in)
                     "using both — Smooth Motion is meant for games without frame "
                     "generation of their own");
             }
+            // Nor this: every version that knows the mode passes it on, but
+            // pacing needs NvAPI_D3D_SetReflexSync and NvAPI_D3D12_SetFlipConfig,
+            // which DXVK-NVAPI cannot implement on today's Vulkan extensions
+            // (dxvk-nvapi#396; checked at 1e0dc821, 2026-12-15). Only where the
+            // mode itself is available, so an RTX 40 gets one line, not two.
+            if (s.fgOverride && s.fgMode == QLatin1String("DYNAMIC") &&
+                reachesGame("DXVK_NVAPI_DRS_SETTINGS", in.nativeLinux) &&
+                evaluate(requirementFor(Feature::DynamicFrameGen), in.gate).status ==
+                    Status::Supported) {
+                lines << QStringLiteral(
+                    "FG Mode Dynamic: may not work under Proton yet — DXVK-NVAPI lacks "
+                    "functions it needs; a fixed Multi-Frame Count is the reliable choice");
+            }
             // Not a gate either: NVIDIA ships preset C as a beta and names no
             // DLSS version for it, so whether the game's DLL knows it is open.
             if (s.fgOverride && s.fgPreset == QLatin1String("RENDER_PRESET_C") &&

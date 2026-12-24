@@ -6,6 +6,22 @@ section here (see `RELEASE.md`). Unreleased work goes under `[Unreleased]`.
 
 ## [Unreleased]
 
+### Changed
+
+- **FG Mode "Dynamic"** now shows a note that it may not work under Proton yet:
+  DXVK-NVAPI lacks functions it needs. A fixed Multi-Frame Count is the
+  reliable choice.
+- A `DXVK_NVAPI_DRS_SETTINGS` in the custom launch parameters is added to the
+  DLSS overrides set in ProtonForge. It used to replace them.
+
+### Fixed
+
+- Importing launch options from Steam kept only the `DXVK_NVAPI_DRS_SETTINGS`
+  entries ProtonForge has an option for. The others — such as DLSS 5 Neural
+  Rendering's `NGX_DLSS_NR_OVERRIDE` — are now preserved, and entries written
+  in lower case are recognised.
+- The `.deb` download links in the release notes led to a "not found" page.
+
 ## [1.3.3] - 2026-12-15
 
 ### Changed

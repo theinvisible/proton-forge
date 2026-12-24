@@ -49,6 +49,7 @@ const std::vector<Field>& fields()
         {"fgPreset",                    &S::fgPreset},
         {"fgDynamicTargetFps",          &S::fgDynamicTargetFps},
         {"fgDynamicMaxCount",           &S::fgDynamicMaxCount},
+        {"drsSettingsExtra",            &S::drsSettingsExtra, true},
 
         // DLSS Upgrade
         {"dlssUpgrade",                 &S::dlssUpgrade},

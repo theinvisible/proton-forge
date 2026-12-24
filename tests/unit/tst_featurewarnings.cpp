@@ -22,6 +22,7 @@ private slots:
     void nativeGameSkipsProtonOnlyOptions();
     void frameGenDetailsNeedTheOverride();
     void fgPresetCIsFlaggedAsBeta();
+    void dynamicFrameGenIsFlagged();
     void hdrIsUnneededOnNewGe();
     void forceHdrNeedsWayland();
     void reflexIsUnneededWithoutLayer();
@@ -139,6 +140,34 @@ void TstFeatureWarnings::fgPresetCIsFlaggedAsBeta()
     s.fgPreset = QStringLiteral("RENDER_PRESET_C");
     in.nativeLinux = true;                                       // override is inert
     QVERIFY(!FeatureWarnings::collect(s, in).contains(hint));
+}
+
+void TstFeatureWarnings::dynamicFrameGenIsFlagged()
+{
+    const QString hint = QStringLiteral(
+        "FG Mode Dynamic: may not work under Proton yet — DXVK-NVAPI lacks functions "
+        "it needs; a fixed Multi-Frame Count is the reliable choice");
+
+    DLSSSettings s;
+    s.fgMode = QStringLiteral("DYNAMIC");
+    FeatureWarnings::Input in = valve(11, 0, 3);
+    in.gate.gpu = GpuGeneration::Blackwell;
+    QVERIFY(FeatureWarnings::collect(s, in).isEmpty());          // override off
+
+    s.fgOverride = true;
+    QCOMPARE(FeatureWarnings::collect(s, in), QStringList{hint});
+
+    in.gate.gpu = GpuGeneration::Ada;                            // the gate already says it
+    QCOMPARE(FeatureWarnings::collect(s, in).size(), 1);
+    QVERIFY(!FeatureWarnings::collect(s, in).contains(hint));
+
+    in.gate.gpu = GpuGeneration::Blackwell;
+    s.fgMode = QStringLiteral("AUTO");
+    QVERIFY(FeatureWarnings::collect(s, in).isEmpty());
+
+    s.fgMode = QStringLiteral("DYNAMIC");
+    in.nativeLinux = true;                                       // override is inert
+    QVERIFY(FeatureWarnings::collect(s, in).isEmpty());
 }
 
 void TstFeatureWarnings::hdrIsUnneededOnNewGe()
